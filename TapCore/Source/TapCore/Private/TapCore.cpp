@@ -174,7 +174,7 @@ void FTapTapSDK::InitConfigured(const FTapTapSdkOptions& Config)
 	// Initialize OpenLog (Desktop only), independently of the TapTap Event switch.
 #if PLATFORM_WINDOWS || PLATFORM_MAC || PLATFORM_LINUX
 	FTapOpenlog::Init();
-	FTapCoreDesktop::ApplyCachedHeartbeat(Config);
+	static_cast<FTapCoreDesktop*>(PlatformImpl.Get())->ApplyCachedSettings(Config);
 	FTapCoreTracker::Get().TrackInit();
 #endif
 

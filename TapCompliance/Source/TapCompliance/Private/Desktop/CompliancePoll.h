@@ -12,11 +12,9 @@
 /**
  * Desktop 合规模块：心跳轮询 + 1s 倒计时
  *
- * 启动后维护两个 ticker：
- *   - HeartbeatTicker: 间隔不超过 policy.heartbeat_interval (默认 120s)，
- *     每次发 /anti-addiction/v1/heartbeat，刷新 RemainSeconds 与 PlayableResult。
- *     首次及后续调度均按剩余时间缩短；异步请求完成后才安排下一次。
- *   - CountdownTicker: 1s，递减 RemainSeconds，归零时立即复核可玩性。
+ * 启动后维护一个 1s 倒计时 ticker，作为唯一计时驱动：
+ *   - 倒计时按 wall-clock 真实时间递减（后台降帧不漂移），归零时立即复核可玩性；
+ *   - 心跳按 wall-clock 截止时间触发，首次及后续均按剩余时间缩短。
  *
  * 心跳结果分支:
  *   RemainTime >= interval    → 等下一轮
@@ -69,14 +67,11 @@ private:
 	/** 把 (心跳成功 / 本地计算) 拿到的可玩态写入 state, 并按 RemainTime 决定停 / 续 / 弹窗 */
 	void HandlePlayableUpdate(const struct FPlayableResult& Result);
 
-	/** 添加一次心跳 ticker，按当前剩余时间缩短等待 */
+	/** 更新下次心跳的 wall-clock 截止时间，按当前剩余时间缩短等待 */
 	void ScheduleHeartbeat(int32 IntervalSec);
 
-	/** 添加 / 重置 1s 倒计时 ticker */
+	/** 添加 / 重置 1s 倒计时 ticker（同时驱动心跳到期判断） */
 	void EnsureCountdownTicker();
-
-	/** 移除心跳 ticker */
-	void StopHeartbeatTicker();
 
 	/** 移除倒计时 ticker */
 	void StopCountdownTicker();
@@ -97,7 +92,16 @@ private:
 
 	int32 IntervalSec = 120;
 
-	FTSTicker::FDelegateHandle HeartbeatHandle;
+	// 可注入时钟（默认真实时间），自动化测试可替换以推进虚拟时间
+	TFunction<double()> NowSeconds;
+
+	// 倒计时 wall-clock 基准：后台降帧时仍按真实时间递减
+	double CountdownBaseWallClock = 0.0;
+	int32  CountdownBaseRemain    = 0;
+
+	// 下次心跳的 wall-clock 截止时间
+	double NextHeartbeatWallClock = 0.0;
+
 	FTSTicker::FDelegateHandle CountdownHandle;
 
 	FDelegateHandle DeactivateHandle;

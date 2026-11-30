@@ -120,10 +120,19 @@ struct FRealNameText
 	TSharedPtr<FJsonObject> ToJson() const;
 };
 
+struct FAntiAddictionText
+{
+	FCompliancePrompt ContentRatingLimit;  // content_rating_limit, description_plain
+
+	void FromJson(const TSharedPtr<FJsonObject>& Obj);
+	TSharedPtr<FJsonObject> ToJson() const;
+};
+
 struct FRealNameConfigResult
 {
 	FRealNameText RealNameText;
 	bool          bUseManual = false;      // manual_auth_enable; missing field defaults to Android behavior
+	FAntiAddictionText AntiAddictionText;  // anti_addiction_text; missing field stays empty
 
 	void FromJson(const TSharedPtr<FJsonObject>& Obj);
 	TSharedPtr<FJsonObject> ToJson() const;

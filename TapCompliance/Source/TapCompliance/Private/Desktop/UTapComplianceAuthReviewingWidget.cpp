@@ -42,9 +42,12 @@ void UTapComplianceAuthReviewingWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	if (Button_Confirm)
+	// WBP 中按钮历史命名为 Button_ReturnGame，规范名为 Button_Confirm；两者都兼容，
+	// 避免 BindWidgetOptional 因命名不匹配静默绑空，导致点击「我知道了」无响应。
+	UButton* ConfirmButton = Button_Confirm ? Button_Confirm : Button_ReturnGame;
+	if (ConfirmButton)
 	{
-		Button_Confirm->OnClicked.AddDynamic(this, &UTapComplianceAuthReviewingWidget::OnConfirmClicked);
+		ConfirmButton->OnClicked.AddDynamic(this, &UTapComplianceAuthReviewingWidget::OnConfirmClicked);
 	}
 
 	// Image_Close 没有 OnClicked, 走 OnMouseButtonDownEvent

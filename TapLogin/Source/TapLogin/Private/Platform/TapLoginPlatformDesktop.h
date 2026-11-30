@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "HAL/CriticalSection.h"
 #include "Platform/ITapLoginPlatform.h"
 

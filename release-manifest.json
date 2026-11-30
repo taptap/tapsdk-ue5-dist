@@ -1,8 +1,8 @@
 {
   "source_layout": "flat",
-  "version": "4.11.1",
+  "version": "4.11.3",
   "source_repository": "taptap/tapsdk-monorepo",
-  "source_ref": "0e6fe756be08daca36c8418bcc1032b5efe6a5a8",
+  "source_ref": "b6ea8c2c1b7825c161799932a16c7c82b90c2544",
   "engine_versions": [
     "5.7",
     "5.8"
@@ -26,26 +26,26 @@
     "TapUpdate"
   ],
   "archives": {
-    "TapSDK-UE5-TapAchievement-v4.11.1.zip": "cdb12a79d7a5422ecba6812d14660b113c25de87b8a48e5b736c8820c0321b27",
-    "TapSDK-UE5-TapBattle-v4.11.1.zip": "30915a79679bc5a3ca432ac858cc212ead55983fe736894fec9b93efdfa76d51",
-    "TapSDK-UE5-TapCloudSave-v4.11.1.zip": "ccc6d1a95f0d30605f2285fca1dde3cce62610b6f5290af535abdcbb8d8be45a",
-    "TapSDK-UE5-TapCompliance-v4.11.1.zip": "95df9630d4cfaca83bab58362291ab76ec3ef8cbfe206a4677e58fcb9bbd456f",
-    "TapSDK-UE5-TapCore-v4.11.1.zip": "0cec8ea734b790eb408d4426b46bf7ec82e57e5ab59a558b78bcb902d8ee7629",
-    "TapSDK-UE5-TapLeaderboard-v4.11.1.zip": "40d81e0474e44419a1f52348927e475671af351f0b29f4d2278d44c818c731c6",
-    "TapSDK-UE5-TapLicense-v4.11.1.zip": "8d41da5e5a49109a94ce38a92d94eef3b21c0996207b23ba0e1982dc9fea0e46",
-    "TapSDK-UE5-TapLogin-v4.11.1.zip": "15cb5713840c8fbaabbb22c3469532c450b9456688d391cb681a2a5586e58987",
-    "TapSDK-UE5-TapMoment-v4.11.1.zip": "1a5b3ee847c7b63aa7e7d27742863389574f5ebbf1bfe7359cbd24ad2723bb9f",
-    "TapSDK-UE5-TapProfile-v4.11.1.zip": "a46dd8b4b04889eedb00a7f09c04631b71b67c7063de84c67978562d8747698a",
-    "TapSDK-UE5-TapRelation-v4.11.1.zip": "681cd49abb52ef197a776db4162cd95feee04d28acc394a301b237caad909407",
-    "TapSDK-UE5-TapRelationLite-v4.11.1.zip": "9888efc815bc5071490cb26c2d95ecb0ded08081d890a43fe96eae1b10ccb497",
-    "TapSDK-UE5-TapRep-v4.11.1.zip": "0772f94857e1e5fabc647b6103c7da4673e6596835955be053f89e5e3b5a00ed",
-    "TapSDK-UE5-TapReview-v4.11.1.zip": "5a8f13dc6ab98d83ce39cb554f73ef4f14e9c716cc7f433fbe93b09d7ee091a8",
-    "TapSDK-UE5-TapShare-v4.11.1.zip": "499e5af17f5e2f9d4f941b0050bee0d711654ea45439579c20b87ff3e808363c",
-    "TapSDK-UE5-TapUpdate-v4.11.1.zip": "c2dce0f77cf3abec84b7e72465bc49e53aeb054459f100fb7456d09ed1917600"
+    "TapSDK-UE5-TapAchievement-v4.11.3.zip": "8f55410d924fa25409dd16618f6c512aeb54bb98dc358cfc554659b376a4534e",
+    "TapSDK-UE5-TapBattle-v4.11.3.zip": "839d235fd516ca17fbabe78ef476a8820712a32aa664850270adfb91320eb577",
+    "TapSDK-UE5-TapCloudSave-v4.11.3.zip": "01b161c521e0e51cac1948ebd054e5bd5e2497ea7ca1dc5de6d67cfd2a10fd57",
+    "TapSDK-UE5-TapCompliance-v4.11.3.zip": "bdf63affa564ad20edd40bb4104983bbf89a9b9c0fd51335c8c7384f1f76167d",
+    "TapSDK-UE5-TapCore-v4.11.3.zip": "0ec9fb65459bb492dc1c0386ac746ca9f277b0974a77f31951db80ecc04c8ca1",
+    "TapSDK-UE5-TapLeaderboard-v4.11.3.zip": "dd97e6ed790f6db7376a4e5a8ffe8fadb059899437375522d55e291df209506a",
+    "TapSDK-UE5-TapLicense-v4.11.3.zip": "116fcf9747f4088148b6c071e5aed6b28c7a96714d1298392e0ca758afc9b36a",
+    "TapSDK-UE5-TapLogin-v4.11.3.zip": "948263039ae23de5facf971672bd55a253cf468f75a07ea47e1323e40e517530",
+    "TapSDK-UE5-TapMoment-v4.11.3.zip": "b13064657e6481e8bc739808732eaa1ffa21131c94dd8b57de19fc2b6cced152",
+    "TapSDK-UE5-TapProfile-v4.11.3.zip": "edefd9dcfec31a25c4683da75e450461bf9fc31844436ab33f90f4d1beade672",
+    "TapSDK-UE5-TapRelation-v4.11.3.zip": "d9b3590ceadd9fbc602b5a63725dcbb3c603065eeed0c426db0c3f5f42372881",
+    "TapSDK-UE5-TapRelationLite-v4.11.3.zip": "f0c524ef2e6cdd603902e8a77fd6e8b13fd664a87fcdb5ac013516351b99ba6e",
+    "TapSDK-UE5-TapRep-v4.11.3.zip": "a1a87c533a0079eebb01194f5d2950d7ea35103d9e7228940249a1a4303cde61",
+    "TapSDK-UE5-TapReview-v4.11.3.zip": "e2035c60883d6d9fd3b80fd29c75c81fd7c6763a82ccb96b065d21c71694a76b",
+    "TapSDK-UE5-TapShare-v4.11.3.zip": "2c019d6433c54bfd63c41dc21bfcbbddee42e62d9360e5bf45400cf8cbdf5ae7",
+    "TapSDK-UE5-TapUpdate-v4.11.3.zip": "4d557b81a204be2bd220440c450e9087b51b355936941ca99ec345358df1d6eb"
   },
   "native_dependencies": {
-    "android_version": "4.11.1",
-    "ios_version": "4.11.1",
-    "ios_source_ref": "0cb333d4f2584b406aa6d2fb2e40ce43a504c76c"
+    "android_version": "4.11.3",
+    "ios_version": "4.11.3",
+    "ios_source_ref": "701832653abda661a9caa52b4d4a10c6ee00133c"
   }
 }

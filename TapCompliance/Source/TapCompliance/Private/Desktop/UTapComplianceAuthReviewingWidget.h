@@ -131,6 +131,7 @@ private:
 	// ============== BindWidget (仅声明 C++ 实际访问的控件) ==============
 	UPROPERTY(meta = (BindWidgetOptional)) UImage*     Image_Close            = nullptr;
 	UPROPERTY(meta = (BindWidgetOptional)) UButton*    Button_Confirm         = nullptr;
+	UPROPERTY(meta = (BindWidgetOptional)) UButton*    Button_ReturnGame      = nullptr; // WBP 历史控件名（适龄/健康面板遗留），兼容绑定
 	UPROPERTY(meta = (BindWidgetOptional)) UTextBlock* TextBlock_Title        = nullptr;
 	UPROPERTY(meta = (BindWidgetOptional)) UTextBlock* TextBlock_Description  = nullptr;
 	UPROPERTY(meta = (BindWidgetOptional)) UTextBlock* TextBlock_ConfirmLabel = nullptr;

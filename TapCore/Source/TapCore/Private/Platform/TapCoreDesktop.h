@@ -10,6 +10,7 @@
 #include "Internal/Platform/ITapCorePlatform.h"
 
 class FTapHttp;
+class FJsonObject;
 
 /**
  * Desktop Platform Implementation for TapSDK Core
@@ -30,10 +31,14 @@ public:
 	virtual void RequestGatekeeperValidation(const FTapTapSdkOptions& Config) override;
 	virtual FString GetGatekeeperConfigUrl(const FString& Key) const override;
 
-	/** Apply the cached Gatekeeper heartbeat setting before the network response arrives. */
-	static void ApplyCachedHeartbeat(const FTapTapSdkOptions& Config);
+	/** Restore cached heartbeat and URLs before the network response arrives. */
+	void ApplyCachedSettings(const FTapTapSdkOptions& Config);
 
 private:
+	friend class FTapGatekeeperCacheTest;
+	/** Replace URL settings with the supplied cache or server snapshot. */
+	void ApplyGatekeeperUrls(const TSharedPtr<FJsonObject>& Data);
+
 	/** Initialize HTTP-based communication */
 	void InitializeHTTP(const FTapTapSdkOptions& Config);
 

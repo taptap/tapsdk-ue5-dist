@@ -68,8 +68,9 @@ namespace
 	}
 }
 
-void FTapCoreDesktop::ApplyCachedHeartbeat(const FTapTapSdkOptions& Config)
+void FTapCoreDesktop::ApplyCachedSettings(const FTapTapSdkOptions& Config)
 {
+	GatekeeperConfig.Empty();
 	FString CachedSettings;
 	const FString SettingsPath = GetClientSettingsPath(Config);
 	auto Lease = FTapSharedCacheFile::TryAcquire(SettingsPath);
@@ -87,12 +88,43 @@ void FTapCoreDesktop::ApplyCachedHeartbeat(const FTapTapSdkOptions& Config)
 		return;
 	}
 
+	ApplyGatekeeperUrls(Data);
 	bool bHeartbeat = false;
 	if (TryGetHeartbeat(Data, bHeartbeat))
 	{
 		UE_LOG(LogTapDesktop, Log, TEXT("Applying cached Gatekeeper heartbeat: %s"),
 			bHeartbeat ? TEXT("enabled") : TEXT("disabled"));
 		ApplyHeartbeat(bHeartbeat);
+	}
+}
+
+void FTapCoreDesktop::ApplyGatekeeperUrls(const TSharedPtr<FJsonObject>& Data)
+{
+	GatekeeperConfig.Empty();
+	const TSharedPtr<FJsonObject>* UrlsObj = nullptr;
+	if (!Data.IsValid() || !Data->TryGetObjectField(TEXT("urls"), UrlsObj) ||
+		!UrlsObj || !(*UrlsObj).IsValid())
+	{
+		return;
+	}
+
+	// Desktop opens external browser URLs; ignore webview and deep-link variants.
+	for (const auto& UrlEntry : (*UrlsObj)->Values)
+	{
+		const TSharedPtr<FJsonObject>* UrlFields = nullptr;
+		if (!UrlEntry.Value.IsValid() || !UrlEntry.Value->TryGetObject(UrlFields) ||
+			!UrlFields || !(*UrlFields).IsValid())
+		{
+			continue;
+		}
+		FString BrowserUrl;
+		if ((*UrlFields)->HasTypedField<EJson::String>(TEXT("browser")) &&
+			(*UrlFields)->TryGetStringField(TEXT("browser"), BrowserUrl) && !BrowserUrl.IsEmpty())
+		{
+			const FString UrlKey = TapJson::KeyString(UrlEntry.Key);
+			GatekeeperConfig.Add(UrlKey, BrowserUrl);
+			UE_LOG(LogTapDesktop, Log, TEXT("[Gatekeeper] url stored: %s = %s"), *UrlKey, *BrowserUrl);
+		}
 	}
 }
 
@@ -324,33 +356,7 @@ void FTapCoreDesktop::RequestGatekeeperValidation(const FTapTapSdkOptions& Confi
 							TEXT("Failed to cache Gatekeeper settings: %s"), *ClientSettingsPath);
 					}
 
-					// Gatekeeper response structure (mirrors Unity TapGatekeeper):
-					//   data.urls.{key}.browser  — URL opened in external browser
-					//   data.urls.{key}.webview  — URL opened in in-app webview
-					//   data.urls.{key}.uri      — deep-link URI
-					// Store the .browser value keyed by the url key name.
-					const TSharedPtr<FJsonObject>* UrlsObj = nullptr;
-					if (Data->TryGetObjectField(TEXT("urls"), UrlsObj) && UrlsObj)
-					{
-						for (auto& UrlEntry : (*UrlsObj)->Values)
-						{
-							const FString UrlKey = TapJson::KeyString(UrlEntry.Key);
-							const TSharedPtr<FJsonObject>* UrlFields = nullptr;
-							if (UrlEntry.Value.IsValid() &&
-								UrlEntry.Value->TryGetObject(UrlFields) && UrlFields)
-							{
-								FString BrowserUrl;
-								if ((*UrlFields)->TryGetStringField(TEXT("browser"), BrowserUrl) &&
-									!BrowserUrl.IsEmpty())
-								{
-									GatekeeperConfig.Add(UrlKey, BrowserUrl);
-									UE_LOG(LogTapDesktop, Log,
-										TEXT("[Gatekeeper] url stored: %s = %s"),
-										*UrlKey, *BrowserUrl);
-								}
-							}
-						}
-					}
+					ApplyGatekeeperUrls(Data);
 				}
 				else
 				{

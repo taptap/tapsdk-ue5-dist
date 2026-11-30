@@ -240,18 +240,33 @@ TSharedPtr<FJsonObject> FRealNameText::ToJson() const
 	return Obj;
 }
 
+void FAntiAddictionText::FromJson(const TSharedPtr<FJsonObject>& Obj)
+{
+	if (!Obj.IsValid()) return;
+	ContentRatingLimit.FromJson(JObj(Obj, TEXT("content_rating_limit")));
+}
+
+TSharedPtr<FJsonObject> FAntiAddictionText::ToJson() const
+{
+	TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+	Obj->SetObjectField(TEXT("content_rating_limit"), ContentRatingLimit.ToJson());
+	return Obj;
+}
+
 void FRealNameConfigResult::FromJson(const TSharedPtr<FJsonObject>& Obj)
 {
 	if (!Obj.IsValid()) return;
 	RealNameText.FromJson(JObj(Obj, TEXT("real_name_text")));
 	bUseManual = JBool(Obj, TEXT("manual_auth_enable"), false);
+	AntiAddictionText.FromJson(JObj(Obj, TEXT("anti_addiction_text")));
 }
 
 TSharedPtr<FJsonObject> FRealNameConfigResult::ToJson() const
 {
 	TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
-	Obj->SetObjectField(TEXT("real_name_text"),     RealNameText.ToJson());
-	Obj->SetBoolField  (TEXT("manual_auth_enable"), bUseManual);
+	Obj->SetObjectField(TEXT("real_name_text"),       RealNameText.ToJson());
+	Obj->SetBoolField  (TEXT("manual_auth_enable"),   bUseManual);
+	Obj->SetObjectField(TEXT("anti_addiction_text"),  AntiAddictionText.ToJson());
 	return Obj;
 }
 

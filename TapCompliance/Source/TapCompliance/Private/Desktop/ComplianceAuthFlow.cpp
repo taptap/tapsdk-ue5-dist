@@ -25,6 +25,8 @@
 #include "HAL/PlatformTime.h"
 #include "Internal/Http/TapHttpTime.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 
 namespace
 {
@@ -166,6 +168,13 @@ void FComplianceAuthFlow::StartUp(const FString& UserId)
 				UE_LOG(LogTapCompliance, Log,
 					TEXT("[Flow] StartUp: GlobalConfig OK, useManual=%s (cached)"),
 					Result.bUseManual ? TEXT("true") : TEXT("false"));
+				if (Result.AntiAddictionText.ContentRatingLimit.Content.TrimStartAndEnd().IsEmpty())
+				{
+					UE_LOG(LogTapCompliance, Warning,
+						TEXT("[Flow] StartUp: content_rating_limit text missing; INVALID_CLIENT_OR_NETWORK_ERROR"));
+					Finish(TapComplianceConst::INVALID_CLIENT_OR_NETWORK_ERROR);
+					return;
+				}
 				Step1_FetchVerification(UserId);
 				return;
 			}
@@ -192,6 +201,13 @@ void FComplianceAuthFlow::StartUp(const FString& UserId)
 					UE_LOG(LogTapCompliance, Log,
 						TEXT("[Flow] StartUp: GlobalConfig fetch failed → using cached config (useManual=%s)"),
 						Cached.bUseManual ? TEXT("true") : TEXT("false"));
+					if (Cached.AntiAddictionText.ContentRatingLimit.Content.TrimStartAndEnd().IsEmpty())
+					{
+						UE_LOG(LogTapCompliance, Warning,
+							TEXT("[Flow] StartUp: cached content_rating_limit text missing; INVALID_CLIENT_OR_NETWORK_ERROR"));
+						Finish(TapComplianceConst::INVALID_CLIENT_OR_NETWORK_ERROR);
+						return;
+					}
 					Step1_FetchVerification(UserId);
 					return;
 				}
@@ -839,7 +855,52 @@ void FComplianceAuthFlow::Step2_ValidateUserConfig(const FString& UserId)
 
 			if (!EffectiveCfg.AgeCheckResult.bAllow)
 			{
-				Finish(TapComplianceConst::AGE_LIMIT);
+				const FCompliancePrompt& Prompt = FComplianceState::Get().RealNameConfig.AntiAddictionText.ContentRatingLimit;
+				const TSharedRef<FJsonObject> ExtraObject = MakeShared<FJsonObject>();
+				ExtraObject->SetStringField(TEXT("title"), Prompt.Title);
+				ExtraObject->SetStringField(TEXT("description"), Prompt.Content);
+				FString Extra;
+				const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Extra);
+				if (!FJsonSerializer::Serialize(ExtraObject, Writer))
+				{
+					Finish(TapComplianceConst::INVALID_CLIENT_OR_NETWORK_ERROR);
+					return;
+				}
+				const FString PromptTitle = Prompt.Title;
+				const FString PromptContent = Prompt.Content;
+				auto PresentAgeLimit = [Extra, PromptTitle, PromptContent]()
+				{
+					const bool bShowSwitchAccount = FComplianceState::Get().bShowSwitchAccount;
+					FComplianceAuthFlow::Finish(TapComplianceConst::AGE_LIMIT, Extra);
+					FOnHealthMinorTimeLimitSwitchAccount OnSwitchAccountCb;
+					if (bShowSwitchAccount)
+					{
+						OnSwitchAccountCb = FOnHealthMinorTimeLimitSwitchAccount::CreateLambda([]()
+						{
+							FDesktopComplianceManager::Get().Logout(false);
+							DispatchOnGameThread(TapComplianceConst::SWITCH_ACCOUNT, FString());
+						});
+					}
+					FTapCompliancePanelManager::Get().ShowHealthMinorTimeLimitPanel(
+						false,
+						FText::FromString(PromptTitle),
+						FText::FromString(PromptContent),
+						FOnHealthMinorTimeLimitExitGame::CreateLambda([]()
+						{
+							UWorld* World = (GEngine && GEngine->GameViewport) ? GEngine->GameViewport->GetWorld() : nullptr;
+							UKismetSystemLibrary::QuitGame(World, nullptr, EQuitPreference::Quit, false);
+						}),
+						OnSwitchAccountCb,
+						FOnHealthMinorTimeLimitClosed::CreateLambda([]() {}));
+				};
+				if (IsInGameThread())
+				{
+				PresentAgeLimit();
+				}
+				else
+				{
+				AsyncTask(ENamedThreads::GameThread, MoveTemp(PresentAgeLimit));
+				}
 				return;
 			}
 

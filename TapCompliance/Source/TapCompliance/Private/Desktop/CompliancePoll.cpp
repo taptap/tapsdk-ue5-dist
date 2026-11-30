@@ -16,6 +16,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CoreDelegates.h"
+#include "HAL/PlatformTime.h"
 
 FCompliancePoll& FCompliancePoll::Get()
 {
@@ -26,13 +27,13 @@ FCompliancePoll& FCompliancePoll::Get()
 FCompliancePoll::FCompliancePoll(FTSTicker& InTicker)
 	: Ticker(InTicker)
 {
+	NowSeconds = []() { return FPlatformTime::Seconds(); };
 	BindAppLifecycle();
 }
 
 FCompliancePoll::~FCompliancePoll()
 {
 	UnbindAppLifecycle();
-	StopHeartbeatTicker();
 	StopCountdownTicker();
 }
 
@@ -53,6 +54,10 @@ void FCompliancePoll::StartUp(int32 InIntervalSec)
 
 	UE_LOG(LogTapCompliance, Log, TEXT("[Poll] Start, interval=%d sec"), IntervalSec);
 
+	// 以当前剩余时长重置倒计时 wall-clock 基准
+	CountdownBaseWallClock = NowSeconds();
+	CountdownBaseRemain    = FComplianceState::Get().RemainSeconds.GetValue();
+
 	EnsureCountdownTicker();
 	ScheduleHeartbeat(IntervalSec);
 }
@@ -64,9 +69,11 @@ void FCompliancePoll::Logout()
 	bRunning = false;
 	bPaused  = false;
 	bHeartbeatInFlight = false;
-	StopHeartbeatTicker();
 	StopCountdownTicker();
 	FComplianceState::Get().RemainSeconds.Set(TapComplianceConst::AGE_LIMIT_UNKNOWN);
+	CountdownBaseWallClock = 0.0;
+	CountdownBaseRemain    = 0;
+	NextHeartbeatWallClock = 0.0;
 }
 
 void FCompliancePoll::Pause()
@@ -74,7 +81,6 @@ void FCompliancePoll::Pause()
 	if (!bRunning || bPaused) return;
 	UE_LOG(LogTapCompliance, Log, TEXT("[Poll] Pause"));
 	bPaused = true;
-	StopHeartbeatTicker();
 	StopCountdownTicker();
 }
 
@@ -94,7 +100,6 @@ void FCompliancePoll::Resume()
 
 void FCompliancePoll::ScheduleHeartbeat(int32 InIntervalSec)
 {
-	StopHeartbeatTicker();
 	if (!bRunning || bPaused) return;
 	int32 DelaySec = FMath::Max(1, InIntervalSec);
 	const int32 Remain = FComplianceState::Get().RemainSeconds.GetValue();
@@ -103,20 +108,8 @@ void FCompliancePoll::ScheduleHeartbeat(int32 InIntervalSec)
 		// +1 避免整数秒边界提前判定；本地倒计时归零仍会立即触发复核。
 		DelaySec = Remain + 1;
 	}
-	const float Period = static_cast<float>(DelaySec);
-	HeartbeatHandle = Ticker.AddTicker(
-		FTickerDelegate::CreateLambda(
-			[this](float /*DeltaTime*/) -> bool
-			{
-				HeartbeatHandle.Reset();
-				if (!bRunning || bPaused)
-				{
-					return false; // 取消 ticker
-				}
-				TickHeartbeatOnce();
-				return false; // 完成复核后重新调度
-			}),
-		Period);
+	// 记录 wall-clock 截止时间，由 1s 倒计时 ticker 统一判断是否到期
+	NextHeartbeatWallClock = NowSeconds() + DelaySec;
 }
 
 void FCompliancePoll::TickHeartbeatOnce()
@@ -131,7 +124,6 @@ void FCompliancePoll::TickHeartbeatOnce()
 		ScheduleHeartbeat(IntervalSec);
 		return;
 	}
-	StopHeartbeatTicker();
 
 	// 对齐 Android PlayLogModel.checkUserState (PlayLogModel.kt:24): policy_model=local +
 	// active=time_range 时本地直接判, 不发心跳. Step3 入口同样判一次, 此处保证轮询不绕过.
@@ -201,7 +193,6 @@ FComplianceNetwork::FOnPlayable FCompliancePoll::CreateHeartbeatCallback(const F
 				}
 
 				// 非 time_range 策略: 没有本地兜底, 停 ticker 发 INVALID
-				StopHeartbeatTicker();
 				StopCountdownTicker();
 				bRunning = false;
 				FDesktopComplianceManager::Get().DispatchCallback(
@@ -216,12 +207,15 @@ void FCompliancePoll::HandlePlayableUpdate(const FPlayableResult& Result)
 	const int32 Remain = FMath::Max(0, Result.RemainTime);
 	FComplianceState::Get().RemainSeconds.Set(Remain);
 
+	// 记录 wall-clock 基准，倒计时按真实时间递减
+	CountdownBaseWallClock = NowSeconds();
+	CountdownBaseRemain    = Remain;
+
 	UE_LOG(LogTapCompliance, Log, TEXT("[Poll] PlayableUpdate, RemainTime=%d"), Remain);
 
 	if (Remain <= 0)
 	{
 		// 时段限制 / 时长耗尽
-		StopHeartbeatTicker();
 		StopCountdownTicker();
 		bRunning = false;
 
@@ -270,15 +264,6 @@ void FCompliancePoll::HandlePlayableUpdate(const FPlayableResult& Result)
 	ScheduleHeartbeat(IntervalSec);
 }
 
-void FCompliancePoll::StopHeartbeatTicker()
-{
-	if (HeartbeatHandle.IsValid())
-	{
-		FTSTicker::GetCoreTicker().RemoveTicker(HeartbeatHandle);
-		HeartbeatHandle.Reset();
-	}
-}
-
 // =============================================================================
 // 1s 倒计时 ticker
 // =============================================================================
@@ -295,15 +280,30 @@ void FCompliancePoll::EnsureCountdownTicker()
 					return false;
 				}
 				FComplianceState& S = FComplianceState::Get();
+
+				// ① 倒计时按 wall-clock 真实时间递减，归零立即复核可玩性
 				const int32 Cur = S.RemainSeconds.GetValue();
 				if (Cur > 0)
 				{
-					if (S.RemainSeconds.Decrement() == 0)
+					const double Elapsed = NowSeconds() - CountdownBaseWallClock;
+					const int32 NewRemain = FMath::Max(0, CountdownBaseRemain - FMath::FloorToInt32(Elapsed));
+					if (NewRemain != Cur)
+					{
+						S.RemainSeconds.Set(NewRemain);
+					}
+					if (NewRemain <= 0)
 					{
 						UE_LOG(LogTapCompliance, Log, TEXT("[Poll] Countdown expired, recheck playable state"));
 						TickHeartbeatOnce();
 					}
 				}
+
+				// ② 心跳 wall-clock 截止时间到期 → 触发一次心跳
+				if (NowSeconds() >= NextHeartbeatWallClock)
+				{
+					TickHeartbeatOnce();
+				}
+
 				return true;
 			}),
 		1.0f);
